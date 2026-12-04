@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react"
 import { BundleSelectorUK } from "@/components/bundle-selector-uk"
 import { formatGBP, quoteBundle } from "@/lib/checkout/offers"
-import { useRouter } from "next/navigation"
 import { useCart } from "@/lib/cart-context"
 import type { Product } from "@/lib/products"
 import { Button } from "@/components/ui/button"
@@ -49,7 +48,6 @@ const UK_LED_BONUS_THRESHOLD = 85
 
 export function AddToCartButton({ product, variant = "default", className, isFrenchVersion = false, isEnglishFlexibleAcoustic = false, isUKVersion = false, onAddedToCart }: AddToCartButtonProps) {
   const { addItem, items, openCart } = useCart()
-  const router = useRouter()
   const { toast } = useToast()
 
   // FR: default to 8 panels option (index 0)
@@ -174,7 +172,7 @@ export function AddToCartButton({ product, variant = "default", className, isFre
       : product
     addItem(productToAdd, qty)
 
-    // FR: persist order in sessionStorage so /checkout-fr always has data
+    // FR order is sent from the shared cart drawer.
     if (isFrenchVersion) {
       const finalQty = overrideQty ?? selectedQtyOptionFr.qty
       const finalTotalPrice = overridePrice ?? frEffectiveTotal
@@ -182,22 +180,6 @@ export function AddToCartButton({ product, variant = "default", className, isFre
       // LED Kit bonus is unlocked when total >= €100
       const finalLedFree = finalTotalPrice >= LED_BONUS_THRESHOLD
       
-      const orderData = {
-        productId: product.id,
-        name: product.name,
-        price: finalUnitPrice,
-        totalPrice: finalTotalPrice,
-        quantity: finalQty,
-        image: product.images?.[0] || product.image || "",
-        currency: "EUR",
-        ledFree: finalLedFree,
-      }
-      try {
-        sessionStorage.setItem("checkout_order_fr", JSON.stringify(orderData))
-      } catch (e) {
-        // sessionStorage not available — cart context will be used as fallback
-      }
-
       // FR: if callback provided, do silent add + scroll instead of redirect
       if (onAddedToCart) {
         onAddedToCart({
@@ -210,11 +192,11 @@ export function AddToCartButton({ product, variant = "default", className, isFre
       }
 
       // FR: Go directly to checkout (no bonus modal)
-      router.push("/checkout-fr")
+      openCart()
       return
     }
 
-    // UK: persist order in sessionStorage so /checkout-uk always has data
+    // UK order is sent from the shared cart drawer.
     if (isUKVersion) {
       const finalQty = overrideQty ?? quantity
       const baseUnitPrice = product.salePrice || product.price
@@ -223,22 +205,6 @@ export function AddToCartButton({ product, variant = "default", className, isFre
       // LED Kit bonus is unlocked when total >= £85
       const finalLedFree = finalTotalPrice >= UK_LED_BONUS_THRESHOLD
       
-      const orderData = {
-        productId: product.id,
-        name: product.name,
-        price: finalUnitPrice,
-        totalPrice: finalTotalPrice,
-        quantity: finalQty,
-        image: product.images?.[0] || product.image || "",
-        currency: "GBP",
-        ledFree: finalLedFree,
-      }
-      try {
-        sessionStorage.setItem("checkout_order_uk", JSON.stringify(orderData))
-      } catch (e) {
-        // sessionStorage not available — cart context will be used as fallback
-      }
-
       // UK: if callback provided, do silent add + scroll instead of redirect
       if (onAddedToCart) {
         onAddedToCart({
@@ -349,21 +315,6 @@ export function AddToCartButton({ product, variant = "default", className, isFre
       })
       addItem({ ...product, price: ukUnitPrice }, quantity)
       
-      // Save to sessionStorage
-      const orderData = {
-        productId: product.id,
-        name: product.name,
-        price: ukUnitPrice,
-        totalPrice: ukTotalPrice,
-        quantity: quantity,
-        image: product.images?.[0] || product.image || "",
-        currency: "GBP",
-        ledFree: ukTotalPrice >= UK_LED_BONUS_THRESHOLD,
-      }
-      try {
-        sessionStorage.setItem("checkout_order_uk", JSON.stringify(orderData))
-      } catch (e) {}
-      
       // Open the cart drawer so the customer can review the added item.
       openCart()
       toast({
@@ -391,24 +342,7 @@ export function AddToCartButton({ product, variant = "default", className, isFre
       })
       addItem({ ...product, price: ukUnitPrice }, quantity)
       
-      // Save to sessionStorage
-      const orderData = {
-        productId: product.id,
-        name: product.name,
-        price: ukUnitPrice,
-        totalPrice: ukTotalPrice,
-        quantity: quantity,
-        image: product.images?.[0] || product.image || "",
-        currency: "GBP",
-        ledFree: ukTotalPrice >= UK_LED_BONUS_THRESHOLD,
-      }
-      try {
-        sessionStorage.setItem("checkout_order_uk", JSON.stringify(orderData))
-      } catch (e) {}
-      
-      // Keep the cart visible while moving to its dedicated UK URL.
       openCart()
-      router.push("/flexible-acoustic-cart-uk")
     }
     
     return (
@@ -531,7 +465,7 @@ export function AddToCartButton({ product, variant = "default", className, isFre
 
         {/* Reassurance line */}
         <p className="text-center text-xs text-gray-500">
-          100% Secure Payment &nbsp;|&nbsp; Free Shipping Over £80
+          100% Secure Payment &nbsp;|&nbsp; Free Standard Delivery
         </p>
       </div>
     )

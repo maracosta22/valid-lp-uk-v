@@ -10,9 +10,9 @@ import { christmasCartId, christmasProducts } from "@/lib/christmas"
  * already exist on the site so the server can REJECT any amount that the
  * browser tampers with:
  *   - every product in lib/products.ts, at its listed price
- *   - UK checkout upsells   (components/upsell-products-uk.tsx)
- *   - FR pack / custom-qty  (components/add-to-cart-button.tsx)
- *   - generic cart /cart    (charged in EUR, success page /succes-fr — same as before)
+ *   - UK checkout extras and seasonal products
+ *   - FR panel pack / custom-quantity prices
+ *   - generic EUR-market products
  * If you change a price in one of those files, update it here too.
  */
 
@@ -48,6 +48,7 @@ interface CatalogEntry {
   unitCents: Set<number>
   /** Product image (absolute https URL or site-relative path) */
   image?: string
+  requiresShipping: boolean
 }
 
 /** Prefer formats every checkout renders (jpg/png/webp) over avif/others. */
@@ -67,7 +68,7 @@ export function absoluteImageUrl(image: string | undefined, origin: string): str
   }
 }
 
-// Upsells shown on /checkout-uk (same ids/prices as components/upsell-products-uk.tsx)
+// Extras available in the UK cart.
 const UK_EXTRA_ITEMS: Record<string, { name: string; price: number; image: string }> = {
   "led-kit-uk": {
     name: "Recessed LED Strip Kit",
@@ -86,7 +87,7 @@ const UK_EXTRA_ITEMS: Record<string, { name: string; price: number; image: strin
 const FR_PANEL_ID = "prod_U2rumuoWXebtgj"
 const FR_PANEL_EXTRA_UNIT_PRICES = [14.49, 249.0 / 12]
 
-// EN flexible panel packs (components/add-to-cart-button.tsx → enQuantities), sold via /cart
+// EN flexible panel packs (components/add-to-cart-button.tsx → enQuantities).
 const EN_PANEL_ID = "prod_U4kuSjp9pwoOzo"
 const EN_PANEL_PACK_UNIT_PRICES = [17.9, 32.0 / 2, 60.0 / 4, 85.0 / 6]
 
@@ -102,12 +103,12 @@ function buildCatalog(market: Market): Map<string, CatalogEntry> {
   for (const p of products) {
     if ((p.currency || "").toUpperCase() !== currency) continue
     const image = CHECKOUT_IMAGE_OVERRIDES[p.id] ?? pickImage(p.images ?? [])
-    map.set(p.id, { name: p.name, unitCents: new Set([toCents(p.price)]), image })
+    map.set(p.id, { name: p.name, unitCents: new Set([toCents(p.price)]), image, requiresShipping: !p.noShipping })
   }
 
   if (market === "UK") {
     for (const [id, item] of Object.entries(UK_EXTRA_ITEMS)) {
-      map.set(id, { name: item.name, unitCents: new Set([toCents(item.price)]), image: item.image })
+      map.set(id, { name: item.name, unitCents: new Set([toCents(item.price)]), image: item.image, requiresShipping: true })
     }
 
     for (const p of christmasProducts) {
@@ -121,10 +122,11 @@ function buildCatalog(market: Market): Map<string, CatalogEntry> {
             name: `${p.name} – ${value}`,
             unitCents: new Set([toCents(price)]),
             image,
+            requiresShipping: true,
           })
         })
       } else if (p.price !== null) {
-        map.set(christmasCartId(p.slug), { name: p.name, unitCents: new Set([toCents(p.price)]), image })
+        map.set(christmasCartId(p.slug), { name: p.name, unitCents: new Set([toCents(p.price)]), image, requiresShipping: true })
       }
     }
   }
@@ -133,10 +135,9 @@ function buildCatalog(market: Market): Map<string, CatalogEntry> {
     const entry = map.get(FR_PANEL_ID)
     if (entry) for (const price of FR_PANEL_EXTRA_UNIT_PRICES) entry.unitCents.add(toCents(price))
 
-    // /cart (generic store) always charged in EUR at the listed number, whatever the
-    // product's catalog currency. Kept identical to the previous checkout.
+    // Generic EUR-market items use their listed number as the EUR checkout price.
     for (const p of products) {
-      if (!map.has(p.id)) map.set(p.id, { name: p.name, unitCents: new Set([toCents(p.price)]) })
+      if (!map.has(p.id)) map.set(p.id, { name: p.name, unitCents: new Set([toCents(p.price)]), requiresShipping: !p.noShipping })
     }
     const en = map.get(EN_PANEL_ID)
     if (en) for (const price of EN_PANEL_PACK_UNIT_PRICES) en.unitCents.add(toCents(price))
@@ -179,6 +180,7 @@ export interface ValidatedLine {
   quantity: number
   unitCents: number
   image?: string
+  requiresShipping: boolean
 }
 
 export class CheckoutValidationError extends Error {
@@ -197,26 +199,52 @@ export function validateRequestedItems(market: Market, items: unknown): Validate
   if (items.length > MAX_LINES) throw new CheckoutValidationError("Too many items")
 
   const catalog = CATALOGS[market]
-  const lines: ValidatedLine[] = []
+  const linesById = new Map<string, ValidatedLine>()
+  const quantitiesById = new Map<string, number>()
 
-  for (const raw of items as RequestedItem[]) {
-    const id = typeof raw?.id === "string" ? raw.id : ""
-    const quantity = Number(raw?.quantity)
-    const unitCents = toCents(Number(raw?.unitPrice))
-
+  for (const value of items) {
+    const raw = value && typeof value === "object" ? value as Partial<RequestedItem> : {}
+    const id = typeof raw.id === "string" ? raw.id : ""
     const entry = catalog.get(id)
     if (!entry) throw new CheckoutValidationError(`Unknown product: ${id}`)
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QTY) {
+
+    const quantity = raw.quantity
+    if (typeof quantity !== "number" || !Number.isSafeInteger(quantity) || quantity < 1) {
       throw new CheckoutValidationError(`Invalid quantity for ${entry.name}`)
     }
+
+    const totalQuantity = (quantitiesById.get(id) || 0) + quantity
+    if (!Number.isSafeInteger(totalQuantity) || totalQuantity > MAX_QTY) {
+      throw new CheckoutValidationError(`Invalid quantity for ${entry.name}`)
+    }
+    quantitiesById.set(id, totalQuantity)
+
+    const unitPrice = raw.unitPrice
+    if (typeof unitPrice !== "number" || !Number.isFinite(unitPrice)) {
+      throw new CheckoutValidationError(`Invalid price for ${entry.name}`)
+    }
+    const unitCents = toCents(unitPrice)
     if (!entry.unitCents.has(unitCents)) {
       throw new CheckoutValidationError(`Invalid price for ${entry.name}`)
     }
 
-    lines.push({ id, name: entry.name, quantity, unitCents, image: entry.image })
+    const existing = linesById.get(id)
+    if (existing) {
+      if (existing.unitCents !== unitCents) throw new CheckoutValidationError(`Invalid price for ${entry.name}`)
+      existing.quantity += quantity
+    } else {
+      linesById.set(id, {
+        id,
+        name: entry.name,
+        quantity,
+        unitCents,
+        image: entry.image,
+        requiresShipping: entry.requiresShipping,
+      })
+    }
   }
 
-  return lines
+  return [...linesById.values()]
 }
 
 export function totalCents(lines: ValidatedLine[]) {
