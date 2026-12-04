@@ -13,7 +13,7 @@ const faqs = [
   {
     question: "Which countries do you deliver to?",
     answer:
-      "We deliver throughout the United Kingdom and to most European countries. Delivery is free for all orders over £80 in the UK. For other countries, delivery charges are calculated at checkout.",
+      "We deliver throughout the United Kingdom and to the supported European countries shown at checkout. Standard delivery is free on all orders. UK express delivery is available for £15.",
   },
   {
     question: "What is your returns policy?",
@@ -193,13 +193,13 @@ export default function ContactPage() {
               <h3 className="font-serif text-xl">Delivery Information</h3>
               <div className="mt-4 space-y-3 text-sm text-muted-foreground">
                 <p>
-                  <span className="font-medium text-foreground">Free Standard Delivery:</span> All UK orders over £80
+                  <span className="font-medium text-foreground">Free Standard Delivery:</span> All UK and supported European orders
                 </p>
                 <p>
                   <span className="font-medium text-foreground">Express Delivery:</span> £15 (2-4 business days)
                 </p>
                 <p>
-                  <span className="font-medium text-foreground">EU & International:</span> From £25
+                  <span className="font-medium text-foreground">European Delivery:</span> Free standard delivery to supported countries
                 </p>
               </div>
             </div>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useCart } from "@/lib/cart-context"
-import { useRouter, usePathname } from "next/navigation"
+import { usePathname } from "next/navigation"
 import { ShoppingCart, Lock } from "lucide-react"
 import { trackInitiateCheckout, formatCartForTikTok } from "@/lib/tiktok-events"
 
@@ -13,8 +13,7 @@ interface StickyCartBarFrProps {
 
 export function StickyCartBarFr({ selectedPrice = 24.90, originalPrice = 29.80 }: StickyCartBarFrProps) {
   const [visible, setVisible] = useState(false)
-  const { totalItems, totalPrice, items } = useCart()
-  const router = useRouter()
+  const { totalItems, totalPrice, items, openCart } = useCart()
   const pathname = usePathname()
   const hasItemsInCart = totalItems > 0
   
@@ -58,8 +57,7 @@ export function StickyCartBarFr({ selectedPrice = 24.90, originalPrice = 29.80 }
       }
     }
 
-    // Go directly to checkout
-    router.push("/checkout-fr")
+    openCart()
   }
 
   return (

@@ -1,12 +1,13 @@
 "use client"
 
 import Image from "next/image"
-import { useRouter } from "next/navigation"
-import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react"
+import { useState } from "react"
+import { LoaderCircle, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react"
 import { products } from "@/lib/products"
 import { formatPrice } from "@/lib/price"
 import { quoteBundle } from "@/lib/checkout/offers"
 import { useCart } from "@/lib/cart-context"
+import { redirectToStripeCheckout } from "@/lib/checkout/stripe-client"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
@@ -19,7 +20,8 @@ import {
 
 export function CartDrawer() {
   const { items, totalItems, isCartOpen, setCartOpen, addItem, removeItem, updateQuantity } = useCart()
-  const router = useRouter()
+  const [checkoutPending, setCheckoutPending] = useState(false)
+  const [checkoutError, setCheckoutError] = useState("")
   const getItemTotal = (productId: string, unitPrice: number, quantity: number) => {
     if (productId === "prod_UK_flexible_acoustic") {
       return quoteBundle(Math.round(unitPrice * 100), quantity).totalCents / 100
@@ -45,9 +47,22 @@ export function CartDrawer() {
       })
     : []
 
-  const goToCheckout = () => {
-    setCartOpen(false)
-    router.push(currency === "EUR" ? "/checkout-fr" : currency === "GBP" ? "/checkout-uk" : "/cart")
+  const goToCheckout = async () => {
+    if (checkoutPending || items.length === 0) return
+    setCheckoutError("")
+    const market = currency === "GBP" ? "UK" : currency === "EUR" ? "FR" : null
+    if (!market) {
+      setCheckoutError("This cart currency is not available for checkout.")
+      return
+    }
+
+    setCheckoutPending(true)
+    try {
+      await redirectToStripeCheckout(market, items)
+    } catch (error) {
+      setCheckoutError(error instanceof Error ? error.message : "Unable to start secure checkout.")
+      setCheckoutPending(false)
+    }
   }
 
   return (
@@ -182,9 +197,11 @@ export function CartDrawer() {
             <span className="font-medium">Subtotal</span>
             <span className="font-semibold">{formatPrice(subtotal, currency)}</span>
           </div>
-          <p className="mb-4 text-xs text-muted-foreground">Shipping and final prices calculated at checkout.</p>
-          <Button className="h-12 w-full rounded-full font-semibold" disabled={items.length === 0} onClick={goToCheckout}>
-            Secure checkout →
+          <p className="mb-4 text-xs text-muted-foreground">Free standard delivery. Add your delivery address at Stripe checkout.</p>
+          {checkoutError && <p className="mb-3 text-sm text-destructive" role="alert">{checkoutError}</p>}
+          <Button className="h-12 w-full rounded-full font-semibold" disabled={items.length === 0 || checkoutPending} onClick={goToCheckout}>
+            {checkoutPending ? <LoaderCircle className="animate-spin" data-icon="inline-start" aria-hidden="true" /> : null}
+            {checkoutPending ? "Redirecting to Stripe…" : "Secure checkout →"}
           </Button>
           <SheetClose asChild>
             <button type="button" className="mt-3 w-full py-1 text-sm hover:underline">

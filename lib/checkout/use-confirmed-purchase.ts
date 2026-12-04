@@ -132,7 +132,7 @@ export function useConfirmedPurchase(
       } catch {}
 
       // Google Ads conversion
-      if (w.gtag) {
+      if (w.gtag && googleAdsSendTo) {
         w.gtag("event", "conversion", {
           send_to: googleAdsSendTo,
           value: data.value,

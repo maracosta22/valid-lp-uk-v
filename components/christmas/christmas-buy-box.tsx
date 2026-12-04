@@ -3,7 +3,6 @@
 import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { Check, Minus, Plus, RotateCcw, Shield, Truck } from "lucide-react"
 import { useCart } from "@/lib/cart-context"
 import { useToast } from "@/hooks/use-toast"
@@ -50,8 +49,7 @@ function resolveCompanions(product: ChristmasProduct): Companion[] {
 }
 
 export function ChristmasBuyBox({ product, children }: { product: ChristmasProduct; children?: React.ReactNode }) {
-  const router = useRouter()
-  const { addItem } = useCart()
+  const { addItem, openCart } = useCart()
   const { toast } = useToast()
   const [selected, setSelected] = useState(0)
   const [quantity, setQuantity] = useState(1)
@@ -130,28 +128,7 @@ export function ChristmasBuyBox({ product, children }: { product: ChristmasProdu
   const handleBuyNow = () => {
     const added = addToCart()
     if (!added || unitPrice === null) return
-    try {
-      sessionStorage.setItem(
-        "checkout_order_uk",
-        JSON.stringify({
-          productId: added.id,
-          name: added.name,
-          price: unitPrice,
-          totalPrice,
-          quantity,
-          image: product.images[0] ?? "",
-          currency: "GBP",
-          extras: selectedCompanions.map((c) => ({
-            productId: c.id,
-            name: c.name,
-            price: c.price,
-            quantity: 1,
-            image: c.image,
-          })),
-        }),
-      )
-    } catch {}
-    router.push("/checkout-uk")
+    openCart()
   }
 
   return (
@@ -298,7 +275,7 @@ export function ChristmasBuyBox({ product, children }: { product: ChristmasProdu
 
       <ul className="grid grid-cols-3 gap-2">
         {[
-          { Icon: Truck, label: "Free UK delivery over £80" },
+          { Icon: Truck, label: "Free UK standard delivery"},
           { Icon: RotateCcw, label: "30-day returns" },
           { Icon: Shield, label: "Secure checkout" },
         ].map(({ Icon, label }) => (

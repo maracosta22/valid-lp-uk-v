@@ -26,7 +26,6 @@ import { ExitIntentPopupFr } from "@/components/exit-intent-popup-fr"
 import { CountdownTimer } from "@/components/countdown-timer"
 import { ExitIntentPopup } from "@/components/exit-intent-popup"
 import { useToast } from "@/hooks/use-toast"
-import { useRouter } from "next/navigation"
 import { PanelCalculatorFr } from "@/components/panel-calculator-fr"
 import { StickyCartBarFr } from "@/components/sticky-cart-bar-fr"
 import { FAQSectionFr } from "@/components/faq-section-fr"
@@ -174,7 +173,7 @@ window.addEventListener("scroll", handleScroll, { passive: true })
   }
 
   const handleFinalizeOrder = () => {
-    window.location.href = "/checkout-fr"
+    openCart()
   }
 
   return (
@@ -469,8 +468,8 @@ window.addEventListener("scroll", handleScroll, { passive: true })
               <div className="flex flex-col items-center text-center">
                 <Truck className="h-5 w-5 text-muted-foreground" />
                 <span className="mt-2 text-[10px] sm:text-xs text-muted-foreground leading-tight">
-                  {isFrenchVersion ? "Livraison gratuite" : "Free Shipping"}
-                  <br className="sm:hidden" /> {isFrenchVersion ? "des 80€" : "Over £80"}
+                  {isFrenchVersion ? "Livraison" : "Free Standard"}
+                  <br className="sm:hidden" /> {isFrenchVersion ? "standard gratuite" : "Delivery"}
                 </span>
               </div>
               <div className="flex flex-col items-center text-center">
