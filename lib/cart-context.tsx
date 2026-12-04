@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react"
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
 import type { Product } from "./products"
 
 export interface CartItem {
@@ -16,9 +16,6 @@ interface CartContextType {
   clearCart: () => void
   totalItems: number
   totalPrice: number
-  isCartOpen: boolean
-  setCartOpen: (open: boolean) => void
-  openCart: () => void
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined)
@@ -26,8 +23,6 @@ const CartContext = createContext<CartContextType | undefined>(undefined)
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([])
   const [mounted, setMounted] = useState(false)
-  const [isCartOpen, setCartOpen] = useState(false)
-  const openCart = useCallback(() => setCartOpen(true), [])
 
   useEffect(() => {
     setMounted(true)
@@ -89,7 +84,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, 0)
 
   return (
-    <CartContext.Provider value={{ items, addItem, removeItem, updateQuantity, clearCart, totalItems, totalPrice, isCartOpen, setCartOpen, openCart }}>
+    <CartContext.Provider value={{ items, addItem, removeItem, updateQuantity, clearCart, totalItems, totalPrice }}>
       {children}
     </CartContext.Provider>
   )

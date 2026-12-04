@@ -26,6 +26,7 @@ import { ExitIntentPopupFr } from "@/components/exit-intent-popup-fr"
 import { CountdownTimer } from "@/components/countdown-timer"
 import { ExitIntentPopup } from "@/components/exit-intent-popup"
 import { useToast } from "@/hooks/use-toast"
+import { useRouter } from "next/navigation"
 import { PanelCalculatorFr } from "@/components/panel-calculator-fr"
 import { StickyCartBarFr } from "@/components/sticky-cart-bar-fr"
 import { FAQSectionFr } from "@/components/faq-section-fr"
@@ -128,10 +129,12 @@ export default function ClientProductPage({
   
   // Determine currency symbol based on version
   const currencySymbol = isFrenchVersion ? "€" : "£"
-  const { addItem, totalItems, openCart } = useCart()
+  const { addItem, totalItems } = useCart()
   const { opacity, isVisible } = useScrollVisibility()
   const [showStickyCta, setShowStickyCta] = useState(false)
   const { toast } = useToast()
+  const router = useRouter()
+
   // FR Order Summary state — shows after "Commander Maintenant" is clicked
   const [frOrderData, setFrOrderData] = useState<{ qty: number; price: number; totalPrice: number; ledFree: boolean } | null>(null)
   
@@ -140,7 +143,7 @@ export default function ClientProductPage({
     setFrOrderData(orderData)
     toast({
       title: "Produit ajouté !",
-      description: `${orderData.qty} panneau(x) ajouté(s) au panier`,
+      description: `${data.qty} panneau(x) ajouté(s) au panier`,
     })
   }
   
@@ -164,7 +167,6 @@ window.addEventListener("scroll", handleScroll, { passive: true })
       // addItem expects (product, quantity) - pass the full product object and quantity separately
       addItem(bundleProduct, 1)
     })
-    openCart()
     // Show toast confirmation
     toast({
       title: isUKVersion ? "Added to cart!" : isFrenchVersion ? "Ajouté au panier !" : "Added to cart!",
@@ -172,8 +174,23 @@ window.addEventListener("scroll", handleScroll, { passive: true })
     })
   }
 
+  // FR: Handle "Finaliser Ma Commande" button click - go directly to checkout
   const handleFinalizeOrder = () => {
-    openCart()
+    // Save the order data so checkout-fr has access to it
+    if (frOrderData) {
+      const orderData = {
+        productId: product.id,
+        name: product.name,
+        price: frOrderData.price,
+        totalPrice: frOrderData.totalPrice,
+        quantity: frOrderData.qty,
+        image: product.images?.[0] || product.image || "",
+        currency: "EUR",
+        ledFree: frOrderData.ledFree,
+      }
+      sessionStorage.setItem("checkout_order_fr", JSON.stringify(orderData))
+    }
+    router.push("/checkout-fr")
   }
 
   return (
@@ -468,8 +485,8 @@ window.addEventListener("scroll", handleScroll, { passive: true })
               <div className="flex flex-col items-center text-center">
                 <Truck className="h-5 w-5 text-muted-foreground" />
                 <span className="mt-2 text-[10px] sm:text-xs text-muted-foreground leading-tight">
-                  {isFrenchVersion ? "Livraison" : "Free Standard"}
-                  <br className="sm:hidden" /> {isFrenchVersion ? "standard gratuite" : "Delivery"}
+                  {isFrenchVersion ? "Livraison gratuite" : "Free Shipping"}
+                  <br className="sm:hidden" /> {isFrenchVersion ? "des 80€" : "Over £80"}
                 </span>
               </div>
               <div className="flex flex-col items-center text-center">
