@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { BundleSelectorUK } from "@/components/bundle-selector-uk"
 import { formatGBP, quoteBundle } from "@/lib/checkout/offers"
+import { useRouter } from "next/navigation"
 import { useCart } from "@/lib/cart-context"
 import type { Product } from "@/lib/products"
 import { Button } from "@/components/ui/button"
@@ -47,7 +48,8 @@ const enQuantities = [
 const UK_LED_BONUS_THRESHOLD = 85
 
 export function AddToCartButton({ product, variant = "default", className, isFrenchVersion = false, isEnglishFlexibleAcoustic = false, isUKVersion = false, onAddedToCart }: AddToCartButtonProps) {
-  const { addItem, items, openCart } = useCart()
+  const { addItem, items } = useCart()
+  const router = useRouter()
   const { toast } = useToast()
 
   // FR: default to 8 panels option (index 0)
@@ -172,7 +174,7 @@ export function AddToCartButton({ product, variant = "default", className, isFre
       : product
     addItem(productToAdd, qty)
 
-    // FR order is sent from the shared cart drawer.
+    // FR: persist order in sessionStorage so /checkout-fr always has data
     if (isFrenchVersion) {
       const finalQty = overrideQty ?? selectedQtyOptionFr.qty
       const finalTotalPrice = overridePrice ?? frEffectiveTotal
@@ -180,6 +182,22 @@ export function AddToCartButton({ product, variant = "default", className, isFre
       // LED Kit bonus is unlocked when total >= €100
       const finalLedFree = finalTotalPrice >= LED_BONUS_THRESHOLD
       
+      const orderData = {
+        productId: product.id,
+        name: product.name,
+        price: finalUnitPrice,
+        totalPrice: finalTotalPrice,
+        quantity: finalQty,
+        image: product.images?.[0] || product.image || "",
+        currency: "EUR",
+        ledFree: finalLedFree,
+      }
+      try {
+        sessionStorage.setItem("checkout_order_fr", JSON.stringify(orderData))
+      } catch (e) {
+        // sessionStorage not available — cart context will be used as fallback
+      }
+
       // FR: if callback provided, do silent add + scroll instead of redirect
       if (onAddedToCart) {
         onAddedToCart({
@@ -192,11 +210,11 @@ export function AddToCartButton({ product, variant = "default", className, isFre
       }
 
       // FR: Go directly to checkout (no bonus modal)
-      openCart()
+      router.push("/checkout-fr")
       return
     }
 
-    // UK order is sent from the shared cart drawer.
+    // UK: persist order in sessionStorage so /checkout-uk always has data
     if (isUKVersion) {
       const finalQty = overrideQty ?? quantity
       const baseUnitPrice = product.salePrice || product.price
@@ -205,6 +223,22 @@ export function AddToCartButton({ product, variant = "default", className, isFre
       // LED Kit bonus is unlocked when total >= £85
       const finalLedFree = finalTotalPrice >= UK_LED_BONUS_THRESHOLD
       
+      const orderData = {
+        productId: product.id,
+        name: product.name,
+        price: finalUnitPrice,
+        totalPrice: finalTotalPrice,
+        quantity: finalQty,
+        image: product.images?.[0] || product.image || "",
+        currency: "GBP",
+        ledFree: finalLedFree,
+      }
+      try {
+        sessionStorage.setItem("checkout_order_uk", JSON.stringify(orderData))
+      } catch (e) {
+        // sessionStorage not available — cart context will be used as fallback
+      }
+
       // UK: if callback provided, do silent add + scroll instead of redirect
       if (onAddedToCart) {
         onAddedToCart({
@@ -216,12 +250,13 @@ export function AddToCartButton({ product, variant = "default", className, isFre
         return // Don't redirect — let parent handle scroll to Order Summary
       }
 
-      // Keep UK purchases in the cart drawer before checkout.
-      openCart()
+      // UK: Go directly to checkout (no bonus modal)
+      router.push("/checkout-uk")
       return
     }
 
-    openCart()
+    // Redirect to cart/checkout (EN only)
+    router.push("/cart")
   }
 
   const displayPrice = product.salePrice || product.price
@@ -315,8 +350,22 @@ export function AddToCartButton({ product, variant = "default", className, isFre
       })
       addItem({ ...product, price: ukUnitPrice }, quantity)
       
-      // Open the cart drawer so the customer can review the added item.
-      openCart()
+      // Save to sessionStorage
+      const orderData = {
+        productId: product.id,
+        name: product.name,
+        price: ukUnitPrice,
+        totalPrice: ukTotalPrice,
+        quantity: quantity,
+        image: product.images?.[0] || product.image || "",
+        currency: "GBP",
+        ledFree: ukTotalPrice >= UK_LED_BONUS_THRESHOLD,
+      }
+      try {
+        sessionStorage.setItem("checkout_order_uk", JSON.stringify(orderData))
+      } catch (e) {}
+      
+      // Show toast confirmation instead of redirect
       toast({
         title: "Added to cart!",
         description: `${quantity} ${quantity > 1 ? "items" : "item"} added to your cart`,
@@ -324,7 +373,7 @@ export function AddToCartButton({ product, variant = "default", className, isFre
     }
     
     const handleBuyNowDirect = () => {
-      // Add the selected bundle and open the cart before checkout.
+      // Add to cart and go directly to checkout
       const eventId = generateEventId("atc")
       trackAddToCart({
         contentId: product.id,
@@ -342,7 +391,23 @@ export function AddToCartButton({ product, variant = "default", className, isFre
       })
       addItem({ ...product, price: ukUnitPrice }, quantity)
       
-      openCart()
+      // Save to sessionStorage
+      const orderData = {
+        productId: product.id,
+        name: product.name,
+        price: ukUnitPrice,
+        totalPrice: ukTotalPrice,
+        quantity: quantity,
+        image: product.images?.[0] || product.image || "",
+        currency: "GBP",
+        ledFree: ukTotalPrice >= UK_LED_BONUS_THRESHOLD,
+      }
+      try {
+        sessionStorage.setItem("checkout_order_uk", JSON.stringify(orderData))
+      } catch (e) {}
+      
+      // Go directly to checkout
+      router.push("/checkout-uk")
     }
     
     return (
@@ -383,7 +448,7 @@ export function AddToCartButton({ product, variant = "default", className, isFre
           Add to Cart
         </button>
 
-        {/* Buy Now opens the cart before checkout. */}
+        {/* Buy Now button (orange, goes to checkout) */}
         <button
           type="button"
           disabled={!product.inStock}
@@ -465,7 +530,7 @@ export function AddToCartButton({ product, variant = "default", className, isFre
 
         {/* Reassurance line */}
         <p className="text-center text-xs text-gray-500">
-          100% Secure Payment &nbsp;|&nbsp; Free Standard Delivery
+          100% Secure Payment &nbsp;|&nbsp; Free Shipping Over £80
         </p>
       </div>
     )
