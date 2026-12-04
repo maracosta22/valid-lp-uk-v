@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useRouter } from "next/navigation"
 import { BundleSelectorUK } from "@/components/bundle-selector-uk"
 import { formatGBP, quoteBundle } from "@/lib/checkout/offers"
 import { useCart } from "@/lib/cart-context"
@@ -48,6 +49,7 @@ const UK_LED_BONUS_THRESHOLD = 85
 
 export function AddToCartButton({ product, variant = "default", className, isFrenchVersion = false, isEnglishFlexibleAcoustic = false, isUKVersion = false, onAddedToCart }: AddToCartButtonProps) {
   const { addItem, items, openCart } = useCart()
+  const router = useRouter()
   const { toast } = useToast()
 
   // FR: default to 8 panels option (index 0)
@@ -324,7 +326,6 @@ export function AddToCartButton({ product, variant = "default", className, isFre
     }
     
     const handleBuyNowDirect = () => {
-      // Add the selected bundle and open the cart before checkout.
       const eventId = generateEventId("atc")
       trackAddToCart({
         contentId: product.id,
@@ -341,8 +342,7 @@ export function AddToCartButton({ product, variant = "default", className, isFre
         description: product.name,
       })
       addItem({ ...product, price: ukUnitPrice }, quantity)
-      
-      openCart()
+      router.push("/checkout-uk")
     }
     
     return (

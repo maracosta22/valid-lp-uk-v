@@ -51,10 +51,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid checkout request." }, { status: 400 })
   }
 
-  const payload = body as { market?: unknown; items?: unknown }
+  const payload = body as { market?: unknown; items?: unknown; uiMode?: unknown }
   if (!isMarket(payload?.market)) {
     return NextResponse.json({ error: "Unsupported checkout market." }, { status: 400 })
   }
+  const embedded = payload.uiMode === "embedded"
 
   try {
     const market = payload.market
@@ -104,12 +105,19 @@ export async function POST(request: NextRequest) {
     const stripe = getStripe()
     const session = await stripe.checkout.sessions.create(
       {
-        ui_mode: "hosted_page",
+        ...(embedded
+          ? {
+              ui_mode: "embedded_page" as const,
+              return_url: `${origin}${marketConfig.successPath}?session_id={CHECKOUT_SESSION_ID}`,
+            }
+          : {
+              ui_mode: "hosted_page" as const,
+              success_url: `${origin}${marketConfig.successPath}?session_id={CHECKOUT_SESSION_ID}`,
+              cancel_url: `${origin}/?checkout=cancelled`,
+            }),
         mode: "payment",
-        locale: marketConfig.locale as Stripe.Checkout.SessionCreateParams.Locale,
+        locale: market === "FR" ? "fr" : "en-GB",
         line_items: checkoutLines,
-        success_url: `${origin}${marketConfig.successPath}?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${origin}/?checkout=cancelled`,
         customer_creation: "always",
         phone_number_collection: { enabled: true },
         ...(needsShipping
@@ -158,6 +166,13 @@ export async function POST(request: NextRequest) {
       },
       { idempotencyKey },
     )
+
+    if (embedded) {
+      if (!session.client_secret) {
+        return NextResponse.json({ error: "Stripe did not create an embedded checkout session." }, { status: 502 })
+      }
+      return NextResponse.json({ clientSecret: session.client_secret })
+    }
 
     if (!session.url) {
       return NextResponse.json({ error: "Stripe did not create a hosted checkout URL." }, { status: 502 })

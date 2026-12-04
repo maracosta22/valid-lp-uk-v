@@ -3,6 +3,7 @@
 import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { Check, Minus, Plus, RotateCcw, Shield, Truck } from "lucide-react"
 import { useCart } from "@/lib/cart-context"
 import { useToast } from "@/hooks/use-toast"
@@ -49,7 +50,8 @@ function resolveCompanions(product: ChristmasProduct): Companion[] {
 }
 
 export function ChristmasBuyBox({ product, children }: { product: ChristmasProduct; children?: React.ReactNode }) {
-  const { addItem, openCart } = useCart()
+  const { addItem } = useCart()
+  const router = useRouter()
   const { toast } = useToast()
   const [selected, setSelected] = useState(0)
   const [quantity, setQuantity] = useState(1)
@@ -128,7 +130,7 @@ export function ChristmasBuyBox({ product, children }: { product: ChristmasProdu
   const handleBuyNow = () => {
     const added = addToCart()
     if (!added || unitPrice === null) return
-    openCart()
+    router.push("/checkout-uk")
   }
 
   return (

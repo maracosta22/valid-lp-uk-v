@@ -16,6 +16,8 @@ interface CartContextType {
   clearCart: () => void
   totalItems: number
   totalPrice: number
+  /** True once the saved cart has been loaded from this browser. */
+  ready: boolean
   isCartOpen: boolean
   setCartOpen: (open: boolean) => void
   openCart: () => void
@@ -89,7 +91,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, 0)
 
   return (
-    <CartContext.Provider value={{ items, addItem, removeItem, updateQuantity, clearCart, totalItems, totalPrice, isCartOpen, setCartOpen, openCart }}>
+    <CartContext.Provider value={{ items, addItem, removeItem, updateQuantity, clearCart, totalItems, totalPrice, ready: mounted, isCartOpen, setCartOpen, openCart }}>
       {children}
     </CartContext.Provider>
   )

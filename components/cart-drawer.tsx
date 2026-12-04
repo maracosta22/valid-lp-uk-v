@@ -2,6 +2,7 @@
 
 import Image from "next/image"
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { LoaderCircle, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react"
 import { products } from "@/lib/products"
 import { formatPrice } from "@/lib/price"
@@ -20,6 +21,7 @@ import {
 
 export function CartDrawer() {
   const { items, totalItems, isCartOpen, setCartOpen, addItem, removeItem, updateQuantity } = useCart()
+  const router = useRouter()
   const [checkoutPending, setCheckoutPending] = useState(false)
   const [checkoutError, setCheckoutError] = useState("")
   const getItemTotal = (productId: string, unitPrice: number, quantity: number) => {
@@ -53,6 +55,12 @@ export function CartDrawer() {
     const market = currency === "GBP" ? "UK" : currency === "EUR" ? "FR" : null
     if (!market) {
       setCheckoutError("This cart currency is not available for checkout.")
+      return
+    }
+
+    if (market === "UK") {
+      setCartOpen(false)
+      router.push("/checkout-uk")
       return
     }
 
