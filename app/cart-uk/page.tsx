@@ -21,7 +21,7 @@ export default function CartUKPage() {
     const price = item.product.salePrice || item.product.price
     return sum + price * item.quantity
   }, 0)
-  // Early Black Friday bundles: same calculation the server uses at checkout
+  // Christmas bundles: same calculation the server uses at checkout
   const panelItems = ukItems.filter((item) => (BUNDLE_OFFER.productIds as readonly string[]).includes(item.product.id))
   const panelQty = panelItems.reduce((n, item) => n + item.quantity, 0)
   const firstPanel = panelItems[0]?.product as { price: number; salePrice?: number } | undefined
@@ -150,12 +150,12 @@ export default function CartUKPage() {
                     <span className="font-semibold text-green-600">−{formatPrice(bundleQuote.savingCents / 100, currencyCode)}</span>
                   </div>
                 )}
-                {bundleQuote.gift && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Pro Fixing Adhesive</span>
+                {bundleQuote.gifts.map((g) => (
+                  <div key={g.id} className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">{g.name}</span>
                     <span className="font-semibold text-green-600">FREE</span>
                   </div>
-                )}
+                ))}
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Shipping</span>
                   <span>{ukTotalPrice >= 80 ? "Free" : "Calculated at checkout"}</span>
