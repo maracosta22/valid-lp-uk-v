@@ -122,7 +122,7 @@ export default function CheckoutUKPage() {
 
   // Calculate total based on editable quantity + upsells
   const unitPrice = storedOrder.price
-  // Early Black Friday bundles: same calculation the server uses at checkout
+  // Christmas bundles: same calculation the server uses at checkout
   const bundleQuote = quoteBundle(Math.round(unitPrice * 100), orderQuantity)
   const productTotal = bundleQuote.totalCents / 100
   const extras = storedOrder.extras ?? []
@@ -433,12 +433,12 @@ export default function CheckoutUKPage() {
                 <span className="text-green-600 font-semibold">−{formatGBP(bundleQuote.savingCents)}</span>
               </div>
             )}
-            {bundleQuote.gift && (
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Pro Fixing Adhesive</span>
+            {bundleQuote.gifts.map((g) => (
+              <div key={g.id} className="flex justify-between text-sm">
+                <span className="text-muted-foreground">{g.name}</span>
                 <span className="text-green-600 font-semibold">FREE</span>
               </div>
-            )}
+            ))}
             {extras.map((e) => (
               <div key={e.productId} className="flex justify-between text-sm">
                 <span className="text-muted-foreground">

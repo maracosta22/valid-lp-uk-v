@@ -4,7 +4,7 @@ import { Gift } from "lucide-react"
 import { BUNDLE_OFFER, formatGBP, isBundleOfferActive, quoteBundle } from "@/lib/checkout/offers"
 
 /**
- * Early Black Friday bundle picker for the UK Flexible Acoustic Panel.
+ * Christmas bundle picker for the UK Flexible Acoustic Panel (4 options).
  * Display only: it sets the quantity. The discount itself is applied on the server
  * (app/api/stripe/checkout-session) with the same functions, so prices always match.
  * Renders nothing once the offer has ended.
@@ -18,20 +18,29 @@ interface BundleSelectorUKProps {
 export function BundleSelectorUK({ unitCents, quantity, onQuantityChange }: BundleSelectorUKProps) {
   if (!isBundleOfferActive()) return null
 
-  const [tier12, tier6] = BUNDLE_OFFER.tiers
+  const [tier24, tier12, tier6] = BUNDLE_OFFER.tiers
+  const [adhesive, led] = BUNDLE_OFFER.gifts
   const options = [
     { key: "single", qty: quantity < tier6.minQty ? quantity : 1, title: `1 to ${tier6.minQty - 1} panels`, selected: quantity < tier6.minQty },
     { key: "six", qty: tier6.minQty, title: `${tier6.minQty} panels`, selected: quantity >= tier6.minQty && quantity < tier12.minQty },
-    { key: "twelve", qty: tier12.minQty, title: `${tier12.minQty} panels`, selected: quantity >= tier12.minQty, badge: "Most popular" },
+    { key: "twelve", qty: tier12.minQty, title: `${tier12.minQty} panels`, selected: quantity >= tier12.minQty && quantity < tier24.minQty },
+    {
+      key: "twentyfour",
+      qty: tier24.minQty,
+      title: `${tier24.minQty} panels · Complete Wall Kit`,
+      selected: quantity >= tier24.minQty,
+      badge: "Recommended · best value",
+      highlight: true,
+    },
   ]
 
   return (
     <div className="w-full flex flex-col gap-3">
       <div className="rounded-3xl bg-foreground text-background px-4 py-3">
-        <p className="text-sm font-semibold">Early Black Friday: buy more, save more</p>
+        <p className="text-sm font-semibold">Christmas bundles: buy more, save more</p>
         <p className="text-xs opacity-80">
-          Save {quoteBundle(unitCents, tier6.minQty).percent}% on {tier6.minQty}+ panels and{" "}
-          {quoteBundle(unitCents, tier12.minQty).percent}% on {tier12.minQty}+, with free adhesive. Ends 30 November.
+          Save {tier6.percent}% on {tier6.minQty}+ panels, {tier12.percent}% on {tier12.minQty}+ and {tier24.percent}% on {tier24.minQty}+.
+          Free {adhesive.name} from {adhesive.minQty} panels and a free {led.name} on {led.minQty}+. Ends 24 December.
         </p>
       </div>
 
@@ -45,8 +54,8 @@ export function BundleSelectorUK({ unitCents, quantity, onQuantityChange }: Bund
               type="button"
               aria-pressed={o.selected}
               onClick={() => onQuantityChange(o.qty)}
-              className={`relative w-full text-left rounded-3xl p-4 ${o.badge ? "mt-2 pt-6" : ""} flex gap-3 items-start transition-colors ${
-                o.selected ? "border-2 border-primary bg-white" : "border border-border bg-card hover:bg-white"
+              className={`relative w-full text-left rounded-3xl p-4 flex gap-3 items-start transition-colors ${
+                o.selected ? "border-2 border-primary bg-white" : o.highlight ? "border-2 border-primary/40 bg-card hover:bg-white" : "border border-border bg-card hover:bg-white"
               }`}
             >
               {o.badge && (
@@ -62,12 +71,12 @@ export function BundleSelectorUK({ unitCents, quantity, onQuantityChange }: Bund
                 {o.selected && <span className="h-2.5 w-2.5 rounded-full bg-primary" />}
               </span>
               <span className="flex-1 flex flex-col gap-1">
-                <span className="flex justify-between gap-2 items-baseline">
-                  <span className="text-base font-semibold">
+                <span className="flex flex-wrap justify-between gap-x-2 gap-y-1 items-baseline">
+                  <span className="text-base font-semibold text-balance">
                     {o.title}
                     {q.percent > 0 && ` · save ${q.percent}%`}
                   </span>
-                  <span className="flex gap-2 items-baseline">
+                  <span className="ml-auto flex gap-2 items-baseline">
                     {q.percent > 0 && <span className="text-sm text-muted-foreground line-through">{formatGBP(q.fullCents)}</span>}
                     <span className="text-base font-bold">{q.percent > 0 ? formatGBP(q.totalCents) : formatGBP(unitCents)}</span>
                   </span>
@@ -76,12 +85,12 @@ export function BundleSelectorUK({ unitCents, quantity, onQuantityChange }: Bund
                   {formatGBP(q.unitCents)} per panel
                   {q.savingCents > 0 && ` · you save ${formatGBP(q.savingCents)}`}
                 </span>
-                {q.gift && (
-                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent">
+                {q.gifts.map((g) => (
+                  <span key={g.id} className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent">
                     <Gift className="h-4 w-4" aria-hidden="true" />
-                    Free Pro Fixing Adhesive (worth {formatGBP(BUNDLE_OFFER.giftValueCents)})
+                    Free {g.name} (worth {formatGBP(g.valueCents)})
                   </span>
-                )}
+                ))}
               </span>
             </button>
           )

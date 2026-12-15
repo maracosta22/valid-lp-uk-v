@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { BundleSelectorUK } from "@/components/bundle-selector-uk"
-import { formatGBP, quoteBundle } from "@/lib/checkout/offers"
+import { formatGBP, giftNames, quoteBundle } from "@/lib/checkout/offers"
 import { useRouter } from "next/navigation"
 import { useCart } from "@/lib/cart-context"
 import type { Product } from "@/lib/products"
@@ -327,7 +327,7 @@ export function AddToCartButton({ product, variant = "default", className, isFre
   // UK Flexible Acoustic Panel version: simple quantity selector + Add to Cart + Buy Now buttons
   if (isUKVersion) {
     const ukUnitPrice = product.salePrice || product.price
-    // Early Black Friday bundles (display only; the server applies the same discount at checkout)
+    // Christmas bundles (display only; the server applies the same discount at checkout)
     const ukQuote = quoteBundle(Math.round(ukUnitPrice * 100), quantity)
     const ukTotalPrice = ukQuote.totalCents / 100
     
@@ -462,7 +462,7 @@ export function AddToCartButton({ product, variant = "default", className, isFre
         {ukQuote.savingCents > 0 && (
           <p className="text-sm text-muted-foreground text-center">
             You save {formatGBP(ukQuote.savingCents)}
-            {ukQuote.gift && " plus a free Pro Fixing Adhesive"}
+            {ukQuote.gift && ` plus a free ${giftNames(ukQuote.gifts)}`}
           </p>
         )}
       </div>
